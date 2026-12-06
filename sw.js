@@ -1,5 +1,5 @@
 // Blastoff offline shell: always try the network first, fall back to the last copy we saw.
-const CACHE = 'blastoff-v7';
+const CACHE = 'blastoff-v8';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -131,6 +131,13 @@ button,input{font:inherit}
 .stop{position:absolute;top:14px;right:14px;padding:8px 16px;border-radius:999px;border:3px solid currentColor;background:transparent;color:inherit;font-weight:800;font-size:14px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;opacity:.75}
 .stop:hover,.stop:focus-visible{opacity:1;outline:none;background:var(--fg,var(--paper));color:var(--bg,var(--ink))}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+/* comic-book bangs and cheers that slam in around the party */
+.bursts{position:absolute;inset:0;pointer-events:none}
+.bst{position:absolute;--w:calc(clamp(100px,24vmin,220px)*var(--s,1));width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);
+  display:grid;place-items:center;font-family:var(--display);font-size:calc(var(--w)*var(--f,.2));line-height:.95;text-align:center;white-space:pre;
+  filter:drop-shadow(calc(var(--w)*.03) calc(var(--w)*.035) 0 var(--ink));will-change:transform,opacity}
+.bst::before{content:"";position:absolute;inset:0;background:var(--c,var(--yellow));clip-path:var(--star)}
+.bst span{position:relative;transform:rotate(-7deg)}
 
 /* ---------- the dancers: random animals doing random things behind the words, from the hit to the end ---------- */
 .zoo{position:absolute;inset:0;pointer-events:none;--z:clamp(50px,12.5vmin,118px);line-height:1;-webkit-user-select:none;user-select:none;
@@ -304,6 +311,7 @@ button,input{font:inherit}
     <div class="big-wrap" id="bigWrap"><div class="big" id="big" aria-live="assertive"></div></div>
     <div class="pips" id="pips" aria-hidden="true"></div>
   </div>
+  <div class="bursts" id="bursts" aria-hidden="true"></div>
   <div class="flash" id="flash" aria-hidden="true"></div>
   <button class="stop" id="stop" type="button">Stop</button>
 </div>
@@ -324,9 +332,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const READY = 3000, BEAT = 1000, HIT = 5000, FINALE = 8000;   // HIT = time to take the hit between zero and the hold clock starting
-// a Super Hit: a longer lead-in for the chant, a blinker instead of the 5 s hit, and a hold that is always the full 10 s
-const SUPER_READY = 5000, BLINK = 10000, SUPER_HOLD = 10000;
-const VER = 5;   // bump whenever the timing changes, so mixed copies in one crew get called out
+// a Super Hit: a longer lead-in for the chant, a 6.5 s blinker instead of the 5 s hit, and a hold that is always the full 10 s
+const SUPER_READY = 5000, BLINK = 6500, SUPER_HOLD = 10000;
+const VER = 6;   // bump whenever the timing changes, so mixed copies in one crew get called out
 
 const lobby = $('lobby'), stage = $('stage'), big = $('big'), bigWrap = $('bigWrap'),
       caption = $('caption'), pips = $('pips'), shaker = $('shaker'), flash = $('flash');
@@ -353,14 +361,22 @@ const R3 = ['HERE\nWE GO', 'ON MY\nCOUNT', 'HOLD\nIT…', 'STEADY…'];
 const FIN = ['BLAZE\nIT!', 'SPARK\nIT!', 'LIFT\nOFF!', 'SEND\nIT!', 'LIGHT\n’EM UP!', 'LET’S\nGOOO!', 'ROCK &\nROLL!', 'FIRE\nIT UP!', 'CHEERS!'];
 const REL = ['LET IT\nOUT!', 'EXHALE!', 'RELEASE!', 'BLOW!', 'CLOUDS!', 'AND\nOUT!'];
 const WORD = { 1: 'One.', 2: 'Two.', 3: 'Three.', 4: 'Four.', 5: 'Five.' };
-// the voice is a wise old turtle: slow, deep, in no hurry. Its lines come from the seed, so the whole crew hears the same wisdom
+// the voice is a wise old turtle: slow, deep, in no hurry, until the party starts and he cannot keep the joy in.
+// Its lines come from the seed, so the whole crew hears the same wisdom
 const SAGE = {
   ready: ['Gather round, young ones.', 'Be still, my friends.', 'The moment draws near.', 'Patience, little ones.'],
   hit: ['Now. Breathe it in, slowly.', 'Now. Draw in the mountain air.', 'Begin. In, like the tide.', 'Now, my friends. Slowly.'],
   hold: ['Hold. Be still, like the pond.', 'Hold. The mountain does not hurry.', 'Hold. Patience, young one.', 'Hold. Stillness is strength.'],
-  out: ['And, release. Like the wind.', 'Let it go. You have done well.', 'Release. The river flows on.', 'Now, let it all go.'],
-  go: ['It is time, my friends.', 'Now. Together.', 'The moment is here.']
+  out: ['And, release! Ha ha! Beautiful!', 'Let it go! Yes! You have done well!', 'Release! Ha ha ha! Wonderful!', 'Now, let it all go! Magnificent!'],
+  go: ['It is time, my friends! Ha ha!', 'Now! Together! Yes!', 'The moment is here! Enjoy it!'],
+  cheer: ['Ha ha ha! What a beautiful day, my friends!', 'Yes! Yes! That is the way!', 'Oh ho ho! Legendary! Well done!',
+    'Cheers, my friends! Cheers to you all!', 'Ha ha! I am so proud of you!', 'Woo hoo hoo! Now, we dance!']
 };
+const BANGS = ['BOOM!', 'POW!', 'BANG!', 'KABOOM!', 'WHAM!', 'KAPOW!', 'BAM!'];
+// what the crowd yells during the party, in ms after it starts. The stickers on screen and the voices in the speakers both follow this
+const YAYS = [[300, 'WOOO!'], [1700, 'YEAH!'], [3500, 'HEY!'], [4000, 'HEY!'], [4500, 'HEY!'], [5000, 'HEY!'], [5500, 'YEAAAH!'], [6900, 'CHEERS!']];
+const UPS = '🙌 👏 🎉 🥳 🔥 ✨ 🤘 🎊 💚'.split(' ');
+const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
 const POP = [
   { transform: 'scale(0) rotate(-14deg)', offset: 0 }, { transform: 'scale(1.25) rotate(5deg)', offset: .45 },
   { transform: 'scale(.95) rotate(-3deg)', offset: .75 }, { transform: 'scale(1) rotate(-3deg)', offset: 1 }];
@@ -439,15 +455,17 @@ const RISE = 700;   // ms a rocket climbs before it goes off
 function fireworks(seed) {
   const r = rng((seed ^ 0x51F15E0) >>> 0), out = [];
   // type: 0 round burst, 1 ring, 2 golden willow, 3 two colours
-  const add = (t, size, x, loud) => out.push({
+  const add = (t, size, x, loud, flash) => out.push({
     t: Math.round(t), x: x == null ? .1 + r() * .8 : x, y: .1 + r() * .42,
     c: Math.floor(r() * FW.length), c2: Math.floor(r() * FW.length), type: Math.floor(r() * 4), size: +(size * (.85 + r() * .4)).toFixed(2),
-    loud: !!loud          // the sky stays busy, but only these ones bang and light up the whole sky
+    loud: !!loud,                 // the sky stays busy, but only these ones bang and go off like a proper explosion
+    flash: !!(loud || flash)      // and these ones light up the whole sky
   });
-  for (let i = 0; i < 4; i++) add(i * 60, 1.3, (i + .2 + r() * .6) / 4, i === 0);         // the release: the whole sky goes off at once
-  for (let t = 480, i = 0; t < 5250; t += 150 + r() * 220, i++) add(t, 1, null, i % 3 === 1);   // the show
-  for (let i = 0; i < 9; i++) add(5500 + i * 95 + r() * 40, 1.2, null, i % 4 === 0);       // the big finish
-  return out;                                                                   // already in time order
+  for (let i = 0; i < 5; i++) add(i * 55, 1.3, (i + .2 + r() * .6) / 5, i === 0, i === 4);      // the release: the whole sky goes off at once
+  for (let t = 480, i = 0; t < 5250; t += 120 + r() * 190, i++) add(t, 1, null, i % 4 === 1, i % 2 === 0);   // the show
+  for (let i = 0; i < 5; i++) add(2700 + i * 70, 1.15, (i + .2 + r() * .6) / 5, i === 2, true);   // halfway: a wall of them, left to right
+  for (let i = 0; i < 14; i++) add(5500 + i * 75 + r() * 30, 1.25, null, i % 5 === 0, true);      // the big finish
+  return out.sort((a, b) => a.t - b.t);
 }
 function wisdom(seed) {
   const r = rng((seed ^ 0x7E57A11) >>> 0), out = {};
@@ -574,6 +592,36 @@ function whoop(bus, t, f0, len, vol) {
   g.gain.setValueAtTime(vol, t + len * .6); g.gain.exponentialRampToValueAtTime(.0001, t + len);
   o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .05);
 }
+// how loud the yelled words sit: SHOUT for the whole crowd together, YEAH for one voice inside the roar
+const SHOUT_GAIN = .7, YEAH_GAIN = 1.8;
+// the shapes a mouth makes: the three strongest resonances of each vowel
+const VOW = { oo: [340, 880, 2400], ah: [820, 1250, 2700], eh: [580, 1850, 2600], ee: [310, 2250, 3000] };
+function shout(bus, t, notes, slide, len, vol, v0, v1) {
+  // people yelling one word together: buzzy throat notes that leap up and land, a little breath,
+  // all pushed through a mouth that slides from one vowel to the next ("ee" into "ah" is YEAH, "eh" into "ee" is HEY)
+  const mix = ac.createGain(), g = ac.createGain(), n = noiseSrc(), ng = ac.createGain(), a = VOW[v0], b = VOW[v1];
+  mix.gain.value = 1 / Math.sqrt(notes.length);
+  for (const f of notes) {
+    const o = ac.createOscillator(), d = Math.random() * .035;      // nobody comes in at exactly the same moment
+    o.type = 'sawtooth'; o.detune.value = Math.random() * 60 - 30;
+    o.frequency.setValueAtTime(f * .72, t + d); o.frequency.exponentialRampToValueAtTime(f, t + d + .07); o.frequency.exponentialRampToValueAtTime(f * slide, t + len);
+    o.connect(mix); o.start(t + d); o.stop(t + len + .06);
+  }
+  ng.gain.value = .1; n.connect(ng); ng.connect(mix); n.start(t, Math.random()); n.stop(t + len + .06);
+  a.forEach((fa, i) => {
+    const f = ac.createBiquadFilter(), fg = ac.createGain();
+    f.type = 'bandpass'; f.Q.value = 4 + i * 2; fg.gain.value = [1, .7, .35][i];
+    f.frequency.setValueAtTime(fa, t); f.frequency.exponentialRampToValueAtTime(b[i], t + Math.min(len * .5, .25));
+    mix.connect(f); f.connect(fg); fg.connect(g);
+  });
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .035);
+  g.gain.setValueAtTime(vol, t + len * .55); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  g.connect(bus);
+}
+function clap(bus, t, vol) {
+  // a room full of hands: three quick slaps a hair apart
+  [0, .011, .024].forEach((d, i) => hiss(bus, t + d, .07 + i * .02, vol, 'bandpass', 1500 + i * 350, .9));
+}
 function crowd(bus, t, dur) {
   // a crowd losing it, made from noise: a roar in three voice-ish bands that swells fast and fades slowly, a patter of clapping, and whoops over the top
   const out = ac.createGain();
@@ -591,7 +639,13 @@ function crowd(bus, t, dur) {
   cg.gain.setValueAtTime(0, t);
   for (let x = 0; x < dur; x += .008 + Math.random() * .022) { cg.gain.setValueAtTime(.25 + Math.random() * .5, t + x); cg.gain.setValueAtTime(0, t + x + .007); }
   cs.connect(cf); cf.connect(cg); cg.connect(out); cs.start(t, .9); cs.stop(t + dur + .1);
-  for (let x = .1; x < dur - 1; x += .22 + Math.random() * .5) whoop(out, t + x, 420 + Math.random() * 380, .35 + Math.random() * .45, .05 + Math.random() * .05);
+  // happy people all through it: some go "wooo", some go "yeah!", some go "woo-hoo"
+  for (let x = .1; x < dur - 1; x += .16 + Math.random() * .36) {
+    const f = 400 + Math.random() * 400, len = .35 + Math.random() * .5, vol = .07 + Math.random() * .07, k = Math.random();
+    if (k < .5) whoop(out, t + x, f, len, vol);
+    else if (k < .8) shout(out, t + x, [f * .7], .8, len, vol * YEAH_GAIN, 'ee', 'ah');
+    else { whoop(out, t + x, f, .2, vol); whoop(out, t + x + .23, f * .8, len, vol); }
+  }
 }
 function scheduleAudio(r) {
   if (!ac || ac.state !== 'running' || r.bus) return;
@@ -635,6 +689,16 @@ function scheduleAudio(r) {
     const blast = (t0, n, last) => { for (let i = 0; i < n; i++) at(t0 + i * .21, t => horn(bus, t, .15)); at(t0 + n * .21, t => horn(bus, t, last)); };
     blast(F + .05, 5, 1.1); at(F + 5.5, t => horn(bus, t, 1.4));
     [880, 1108.7, 1318.5, 1760, 2217.5].forEach((f, i) => at(F + 2.3 + i * .09, t => tone(bus, t, f, .5, .12, 'triangle')));
+    // and everybody joins in (the times are YAYS): a big WOOO on the release, a YEAH, then HEY! HEY! HEY! HEY! with clapping,
+    // each one a step higher, climbing into the loudest YEAH of the night as the last rockets go up
+    const chord = [.5, 1, 1.26, 1.5];
+    at(F + .3, t => shout(bus, t, [466.16, 587.33, 698.46, 880], 1.3, 1.1, SHOUT_GAIN * .85, 'oo', 'oo'));
+    at(F + 1.7, t => shout(bus, t, chord.map(x => x * 349.23), .84, .75, SHOUT_GAIN * .85, 'ee', 'ah'));
+    [349.23, 392, 440, 466.16].forEach((root, i) => {
+      at(F + 3.5 + i * .5, t => { shout(bus, t, chord.map(x => x * root), .92, .24, SHOUT_GAIN, 'eh', 'ee'); clap(bus, t, .4); });
+      at(F + 3.75 + i * .5, t => clap(bus, t, .26));
+    });
+    at(F + 5.5, t => shout(bus, t, [233.08, 466.16, 587.33, 698.46, 932.33], .8, 1.5, SHOUT_GAIN * 1.1, 'ee', 'ah'));
   };
   const Z = T + r.n * BEAT / 1000;
   if (!r.hold) { party(Z); return; }
@@ -688,16 +752,18 @@ function findVoice() {
   } catch {}
 }
 if ('speechSynthesis' in window) { findVoice(); try { speechSynthesis.addEventListener('voiceschanged', findVoice); } catch {} }
-function say(text, pitch, rate) {
+function say(text, pitch, rate, queue) {           // queue = wait for the line before this one to finish, do not cut it off
   if (!pref.voice || !pref.sound || !('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    if (!queue) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (sageVoice) { u.voice = sageVoice; u.lang = sageVoice.lang; } else u.lang = 'en-US';
     u.rate = rate || .72; u.pitch = pitch != null ? pitch : sageVoice ? .8 : .6; u.volume = 1;
     speechSynthesis.speak(u);
   } catch {}
 }
+// the turtle when he is happy: brighter and quicker than his usual calm
+const glad = (text, queue) => say(text, sageVoice ? 1.1 : .9, .9, queue);
 const buzz = p => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch {} };
 
 /* ================= confetti ================= */
@@ -720,16 +786,22 @@ function spray(x, y, count, colors, angle, spread, speed) {
     });
   }
 }
-let shells = [], sparks = [], glows = [], lastSky = 0;
+let shells = [], sparks = [], glows = [], rings = [], ups = [], lastSky = 0, bangs = 0;
 function fire(b, rise) {            // rise = ms until it should go off
   if (rise > 120 && !calm) shells.push({ x0: (b.x + (.5 - b.x) * .3) * W, born: performance.now(), rise, b });   // timed by the clock, so a slow phone still pops on the bang
   else pop(b);
 }
+function shock(x, y) {              // a blast right in the middle of the screen: a burst of light and two huge waves rolling out to the edges
+  if (calm) return;
+  const k = Math.max(.6, Math.min(W, H) / 700), far = Math.hypot(W, H) * .6;
+  rings.push({ x, y, r: far, life: .9, max: .9, c: '#fff8e7', w: 16 * k }, { x, y, r: far * .72, life: 1.1, max: 1.1, c: '#ffe600', w: 26 * k });
+  glows.push({ x, y, r: 420 * k, life: .5, max: .5, c: '#ffe600', a: .7 });
+}
 function pop(b) {
   const k = Math.max(.6, Math.min(W, H) / 700), x = b.x * W, y = b.y * H, c1 = FW[b.c], c2 = FW[b.c2];
-  const n = Math.round((calm ? 24 : W < 500 ? 70 : 110) * b.size), v0 = 620 * k * b.size;
+  const n = Math.round((calm ? 24 : W < 500 ? 70 : 110) * b.size), v0 = 620 * k * b.size, cap = W < 500 ? 1200 : 1800;
   const ring = b.type === 1, willow = b.type === 2;
-  for (let i = 0; i < n && sparks.length < 1200; i++) {
+  for (let i = 0; i < n && sparks.length < cap; i++) {
     const a = Math.random() * 6.283, v = v0 * (ring ? .9 + Math.random() * .1 : Math.sqrt(Math.random()));
     const life = (willow ? 2 : 1.2) * (.7 + Math.random() * .5);
     sparks.push({
@@ -737,26 +809,46 @@ function pop(b) {
       c: willow ? '#ffc94d' : b.type === 3 && i % 2 ? c2 : c1, w: (willow ? 1.7 : 2.5) * k, g: willow ? 300 : 170, drag: willow ? .1 : .05
     });
   }
-  if (!calm) glows.push({ x, y, r: 190 * k * b.size, life: .3, max: .3, c: c1 });    // kept local and brief: a bloom, not a strobe
+  if (!calm) {
+    glows.push({ x, y, r: 230 * k * b.size, life: .36, max: .36, c: c1, a: .5 });    // kept local and brief: a bloom, not a strobe
+    rings.push({ x, y, r: 250 * k * b.size, life: .5, max: .5, c: c1, w: 6 * k });   // and a shockwave rolling out of every burst
+  }
+  if (b.loud && !calm) {
+    // the ones that bang are proper explosions: a white-hot core, a second bigger wave, chunks flying out, and a comic-book BOOM beside it
+    glows.push({ x, y, r: 130 * k * b.size, life: .22, max: .22, c: '#fff8e7', a: .9 });
+    rings.push({ x, y, r: 430 * k * b.size, life: .7, max: .7, c: '#fff8e7', w: 10 * k });
+    for (let i = 0; i < 28 && sparks.length < cap + 200; i++) {
+      const a = Math.random() * 6.283, v = v0 * (1.5 + Math.random() * .9), life = .32 + Math.random() * .3;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, c: i % 3 ? c2 : '#fff8e7', w: 5 * k, g: 60, drag: .012 });
+    }
+    const p = PAL[bangs % PAL.length];
+    sticker(BANGS[bangs++ % BANGS.length], clamp(b.x, .14, .86), .17 + (clamp(b.y, .1, .52) - .1) * .31, .8 + b.size * .2, p.bg, p.fg, 720);   // up in the sky, clear of the big word
+  }
   const nowMs = performance.now();
-  if (b.loud && !calm && nowMs - lastSky > 340) {      // the sky lights up in the rocket's colour: never more than three a second, never white
+  if (b.flash && !calm && nowMs - lastSky > 340) {      // the sky lights up in the rocket's colour: never more than three a second, never white
     lastSky = nowMs;
     flash.style.background = c1 === '#ffffff' ? '#ffc94d' : c1;
-    flash.animate([{ opacity: .42 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+    flash.animate([{ opacity: b.loud ? .5 : .34 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
   }
   if (b.loud && !calm) shaker.animate([
-    { transform: 'translate(0,0)' }, { transform: 'translate(-7px,5px)' }, { transform: 'translate(5px,-4px)' }, { transform: 'translate(0,0)' }],
-    { duration: 220, easing: 'ease-out' });
+    { transform: 'translate(0,0)' }, { transform: 'translate(-11px,8px)' }, { transform: 'translate(8px,-6px)' }, { transform: 'translate(-4px,3px)' }, { transform: 'translate(0,0)' }],
+    { duration: 280, easing: 'ease-out' });
 }
 function drawFire(dt) {
-  if (!shells.length && !sparks.length && !glows.length) return;
+  if (!shells.length && !sparks.length && !glows.length && !rings.length) return;
   const k = Math.max(.6, Math.min(W, H) / 700);
   g2.save(); g2.globalCompositeOperation = 'lighter'; g2.lineCap = 'round';
   for (let i = glows.length - 1; i >= 0; i--) {            // the bloom of light where a rocket goes off
     const o = glows[i]; o.life -= dt; if (o.life <= 0) { glows.splice(i, 1); continue; }
     const gr = g2.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
     gr.addColorStop(0, o.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g2.globalAlpha = .4 * o.life / o.max; g2.fillStyle = gr; g2.beginPath(); g2.arc(o.x, o.y, o.r, 0, 6.3); g2.fill();
+    g2.globalAlpha = (o.a || .4) * o.life / o.max; g2.fillStyle = gr; g2.beginPath(); g2.arc(o.x, o.y, o.r, 0, 6.3); g2.fill();
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {            // the shockwave: rushes out, then thins and fades as it slows
+    const o = rings[i]; o.life -= dt; if (o.life <= 0) { rings.splice(i, 1); continue; }
+    const f = o.life / o.max;
+    g2.globalAlpha = .8 * f; g2.strokeStyle = o.c; g2.lineWidth = Math.max(1, o.w * f);
+    g2.beginPath(); g2.arc(o.x, o.y, o.r * (1 - f * f * f), 0, 6.3); g2.stroke();
   }
   for (let i = shells.length - 1; i >= 0; i--) {           // rockets on the way up: quick off the ground, slowing at the top
     const s = shells[i];
@@ -779,6 +871,17 @@ function drawFire(dt) {
 function drawFx(dt) {
   g2.clearRect(0, 0, W, H);
   drawFire(dt);
+  if (ups.length) {                 // hands in the air, party poppers and flames floating up from the bottom of the screen
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    const slow = Math.pow(.5, dt);
+    for (let i = ups.length - 1; i >= 0; i--) {
+      const p = ups[i]; p.life -= dt; if (p.life <= 0) { ups.splice(i, 1); continue; }
+      p.vy *= slow; p.y += p.vy * dt; p.ph += dt * 4;
+      g2.globalAlpha = Math.min(1, p.life / .7); g2.font = p.s + 'px ' + EMOJI;
+      g2.fillText(p.e, p.x + Math.sin(p.ph) * p.sway, p.y);
+    }
+    g2.globalAlpha = 1;
+  }
   if (!parts.length) return;
   const drag = Math.pow(.6, dt);
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -821,7 +924,7 @@ function thump(strong) {
     { transform: `translate(${11 * m}px,${-7 * m}px) rotate(${.5 * m}deg)` },
     { transform: `translate(${-6 * m}px,${4 * m}px)` },
     { transform: 'translate(0,0)' }], { duration: strong ? 620 : 340, easing: 'ease-out' });
-  flash.style.background = '#fff';
+  flash.style.background = '#fff'; lastSky = performance.now();
   flash.animate([{ opacity: strong ? .9 : .6 }, { opacity: 0 }], { duration: strong ? 420 : 220, easing: 'ease-out' });
 }
 const zoo = $('zoo');
@@ -857,6 +960,25 @@ function showZoo(r, t) {
     x.append(dancer(c.ride, at)); zoo.append(x);
   }
 }
+/* comic-book bangs and cheers: a jagged star with a word on it slams in beside the action and is gone again in under a second */
+const bursts = $('bursts');
+bursts.style.setProperty('--star', 'polygon(' + Array.from({ length: 28 }, (_, i) => {
+  const a = i * Math.PI / 14 - Math.PI / 2, r = i % 2 ? 33 + i * 7 % 6 : 50 - i * 5 % 8;
+  return (50 + Math.cos(a) * r).toFixed(1) + '% ' + (50 + Math.sin(a) * r).toFixed(1) + '%';
+}).join(',') + ')');
+function sticker(text, x, y, size, bg, fg, ms) {
+  if (calm || bursts.childElementCount > 5) return;
+  const e = span('bst'), tilt = Math.random() * 28 - 14;
+  e.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--s:${size.toFixed(2)};--c:${bg};color:${fg};--f:${Math.min(.24, .9 / text.length).toFixed(3)}`;
+  e.append(span('', text)); bursts.append(e);
+  e.animate([
+    { transform: `scale(0) rotate(${tilt - 50}deg)`, opacity: 1, offset: 0 },
+    { transform: `scale(1.3) rotate(${tilt + 6}deg)`, opacity: 1, offset: .14 },
+    { transform: `scale(.94) rotate(${tilt - 3}deg)`, opacity: 1, offset: .26 },
+    { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1, offset: .36 },
+    { transform: `scale(1.06) rotate(${tilt}deg)`, opacity: 1, offset: .82 },
+    { transform: `scale(1.5) rotate(${tilt}deg)`, opacity: 0, offset: 1 }], { duration: ms, easing: 'linear' }).onfinish = () => e.remove();
+}
 function enter(step, t) {
   const r = run, v = r.vibe;
   big.classList.remove('party');
@@ -888,7 +1010,7 @@ function enter(step, t) {
     animateBig(POP, 620, t + 1000);
     big.classList.add('party');
     caption.textContent = 'Blinker, then hold for ten';
-    thump(true);
+    thump(true); shock(W / 2, H / 2);
     spray(W / 2, H / 2, 140, allColors, 0, 6.3, 2300);
     buzz([200, 60, 200, 60, 300]);
   } else if (step[0] === 'b') {
@@ -901,7 +1023,7 @@ function enter(step, t) {
     if (i) animateBig([
       { transform: 'scale(1.16)', offset: 0 }, { transform: 'scale(1)', offset: .22 }, { transform: 'scale(1.03)', offset: 1 }],
       1000, (t - r.n * BEAT) % 1000);
-    else { animateBig(POP, 620, 0); thump(true); spray(W / 2, H / 2, 110, allColors, 0, 6.3, 2100); say('Now. Until the light blinks.'); }
+    else { animateBig(POP, 620, 0); thump(true); shock(W / 2, H / 2); spray(W / 2, H / 2, 110, allColors, 0, 6.3, 2100); say('Now. Until the light blinks.'); }
     big.classList.add('party');
     caption.textContent = 'Pull until it blinks';
     buzz(i ? 30 : [120, 60, 220]);
@@ -938,7 +1060,7 @@ function enter(step, t) {
     animateBig(POP, 620, 0);
     big.classList.add('party');
     [...pips.children].forEach(el => el.classList.add('on'));
-    thump(true);
+    thump(true); shock(W / 2, H / 2);
     spray(W / 2, H / 2, 110, allColors, 0, 6.3, 2100);
     caption.textContent = 'Now';
     say(v.sage.hit); buzz([120, 60, 220]);
@@ -957,18 +1079,20 @@ function enter(step, t) {
     buzz(40);
   } else {
     stage.dataset.phase = 'finale';
-    r.ci = -1; r.nextCannon = 0; r.si = 0; r.finish = false;
+    r.ci = -1; r.nextCannon = 0; r.si = 0; r.yi = 0; r.nextUp = 0; r.finish = false;
     bigWrap.style.setProperty('--tilt', '0deg');
     const word = r.hold ? v.release : v.finale;
     big.textContent = word; fit();
     animateBig(POP, 620, 0);
     big.classList.add('party');
     [...pips.children].forEach(el => el.classList.add('on'));
-    thump(true);
+    thump(true); shock(W / 2, H / 2);
     spray(W / 2, H / 2, 160, allColors, 0, 6.3, 2300);
     const n = bumpTally(), round = n === 1 ? 'First one of the day' : 'Round ' + n + ' today';
     caption.textContent = r.hold ? (r.sup ? 'Super hit · held ' : 'Held ') + (r.holdMs / 1000).toFixed(1) + ' seconds · ' + round : round;
-    say(r.hold ? v.sage.out : v.sage.go); buzz([120, 60, 120, 60, 120, 60, 120, 60, 120, 60, 700]);
+    // the turtle lets it out with everyone else, then keeps going: a second happy line follows as soon as the first is done
+    glad(r.hold ? v.sage.out : v.sage.go); glad(r.sup ? 'Oh ho ho! A super hit! You are legends!' : v.sage.cheer, true);
+    buzz([120, 60, 120, 60, 120, 60, 120, 60, 120, 60, 700]);
   }
 }
 function render() {
@@ -996,7 +1120,20 @@ function render() {
       const b = show[r.si++], left = b.t - tf;
       if (left > -400) fire(b, left);                     // joined late: skip the ones that have already gone off
     }
-    if (!r.finish && tf >= 5500) { r.finish = true; if (tf < 6000) thump(true); }
+    while (r.yi < YAYS.length && tf >= YAYS[r.yi][0]) {      // what the crowd is yelling pops up under the big word, left then right
+      const [due, word] = YAYS[r.yi], p = pal[(r.yi + 2) % 6];
+      if (tf - due < 300) sticker(word, r.yi % 2 ? .8 - Math.random() * .08 : .2 + Math.random() * .08, .68 + Math.random() * .1, word.length > 5 ? 1.15 : 1, p.bg, p.fg, 950);
+      r.yi++;
+    }
+    if (!calm && tf < FINALE - 1800 && tf >= r.nextUp && ups.length < 60) {      // hands in the air, all the way through
+      r.nextUp = tf + 120;
+      const k = Math.max(.6, Math.min(W, H) / 700);
+      ups.push({
+        x: Math.random() * W, y: H + 30, vy: -(180 + Math.random() * 170) * k, sway: (10 + Math.random() * 26) * k, ph: Math.random() * 6.3,
+        e: UPS[Math.floor(Math.random() * UPS.length)], s: Math.round((26 + Math.random() * 26) * k), life: 2.4
+      });
+    }
+    if (!r.finish && tf >= 5500) { r.finish = true; if (tf < 6000) { thump(true); shock(W / 2, H / 2); } }
     if ((tf < 3200 || (tf > 5400 && tf < 6500)) && tf >= r.nextCannon) {
       r.nextCannon = tf + 320;
       spray(0, H, 46, allColors, -1.05, .7, 2900);
@@ -1008,7 +1145,7 @@ function loop(ts) {
   raf = 0;
   const dt = Math.min(.05, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts;
   render(); drawFx(dt);
-  if (run || parts.length || sparks.length || shells.length || glows.length) raf = requestAnimationFrame(loop);
+  if (run || parts.length || sparks.length || shells.length || glows.length || rings.length || ups.length) raf = requestAnimationFrame(loop);
 }
 function kick() { if (!raf) { lastTs = performance.now(); raf = requestAnimationFrame(loop); } }
 
@@ -1053,9 +1190,9 @@ function endRun(done) {
   dropRun(done);
   stage.hidden = true; lobby.inert = false;
   big.classList.remove('party'); big.getAnimations().forEach(a => a.cancel());
-  clearZoo();
+  clearZoo(); bursts.textContent = '';
   wake(false);
-  if (!done) { shells = []; sparks = []; glows = []; try { speechSynthesis.cancel(); } catch {} }
+  if (!done) { shells = []; sparks = []; glows = []; rings = []; ups = []; try { speechSynthesis.cancel(); } catch {} }
   renderCrew(); renderTally();
 }
 function launch(sup) {
